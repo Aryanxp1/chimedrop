@@ -147,10 +147,11 @@ pub unsafe extern "C" fn cd_decode(ptr: *mut u8, count: usize, sample_rate: u32)
     }
     // SAFETY: ptr/bytes_len came from cd_alloc(bytes_len) (contract).
     let raw = unsafe { Vec::from_raw_parts(ptr, bytes_len, bytes_len) };
-    let samples: Vec<f32> = raw
-        .chunks_exact(4)
+    let (frames, _) = raw.as_chunks::<4>();
+    let samples: Vec<f32> = frames
+        .iter()
         .map(|c| {
-            let v = f32::from_le_bytes([c[0], c[1], c[2], c[3]]);
+            let v = f32::from_le_bytes(*c);
             if v.is_finite() {
                 v.clamp(-1.0, 1.0)
             } else {
