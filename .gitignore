@@ -9,3 +9,8 @@ Thumbs.db
 out.wav
 noisy.wav
 .claude/settings.local.json
+
+# Rust
+/target
+*.wav
+!web/samples/*.wav
