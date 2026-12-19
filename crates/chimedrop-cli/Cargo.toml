@@ -1,0 +1,16 @@
+[package]
+name = "chimedrop-cli"
+description = "chimedrop command line: encode, decode, corrupt, bench, serve."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "chimedrop"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+chimedrop-core = { path = "../chimedrop-core" }
