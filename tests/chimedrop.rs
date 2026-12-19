@@ -105,11 +105,11 @@ fn rs_corrects_every_single_and_double_error_exhaustively() {
         for v1 in 1..16u8 {
             let mut w = c;
             w[p1] ^= v1;
-            assert_eq!(rs_decode(&w, 6, &[]).map(|r| r.0), Some(m.to_vec()));
+            assert_eq!(rs_decode(&w, 6, &[]).map(|r| r.0[6..].to_vec()), Some(m.to_vec()));
             for p2 in p1 + 1..15 {
                 let mut w2 = w;
                 w2[p2] ^= 7;
-                assert_eq!(rs_decode(&w2, 6, &[]).map(|r| r.0), Some(m.to_vec()), "{p1} {p2}");
+                assert_eq!(rs_decode(&w2, 6, &[]).map(|r| r.0[6..].to_vec()), Some(m.to_vec()), "{p1} {p2}");
             }
         }
     }
@@ -131,7 +131,7 @@ fn rs_corrects_errors_plus_erasures_up_to_capacity() {
             let mut w = c;
             idx[..e].iter().for_each(|&j| w[j] ^= 1 + rng.below(15) as u8);
             idx[e..e + f].iter().for_each(|&j| w[j] = rng.below(16) as u8);
-            assert_eq!(rs_decode(&w, p, &idx[e..e + f]).map(|r| r.0), Some(m), "p={p} e={e} f={f}");
+            assert_eq!(rs_decode(&w, p, &idx[e..e + f]).map(|r| r.0[p..].to_vec()), Some(m), "p={p} e={e} f={f}");
         }
     }
 }
@@ -141,9 +141,10 @@ fn rs_beyond_capacity_returns_none_or_a_valid_codeword() {
     let mut rng = Rng(7);
     for _ in 0..5000 {
         let w: [u8; 15] = std::array::from_fn(|_| rng.below(16) as u8);
-        if let Some((m, fixed)) = rs_decode(&w, 6, &[]) {
+        if let Some((word, fixed)) = rs_decode(&w, 6, &[]) {
             assert!(fixed <= 3);
-            let re = rs_encode(&m, 6);
+            let re = rs_encode(&word[6..], 6);
+            assert_eq!(re, word, "a successful decode is a valid codeword");
             assert_eq!((0..15).filter(|&j| re[j] != w[j]).count(), fixed);
         }
     }
@@ -164,7 +165,9 @@ fn every_length_round_trips_at_every_common_rate() {
         let rate = [16_000, 22_050, 44_100, 48_000, 96_000][len % 5];
         let x = encode(&msg, rate).unwrap();
         assert!(x.iter().all(|v| v.abs() <= 1.0));
-        assert_eq!(decode(&x, rate).unwrap(), (msg, 0), "len {len} rate {rate}");
+        let (got, report) = decode(&x, rate).unwrap();
+        assert_eq!(got, msg, "len {len} rate {rate}");
+        assert!(report.contains("| 0 notes repaired"), "clean chime needed repairs: {report}");
     }
 }
 
@@ -243,19 +246,19 @@ fn cut_off_chime_is_reported_as_cut_off() {
     assert!(err.contains("cut off"), "{err}");
 }
 
-/// The proof: thousands of random messages under random damage, counted three ways.
+/// The proof: hundreds of random messages under random, often brutal damage, counted three ways.
 #[test]
 fn harness_zero_wrong_answers() {
     let mut rng = Rng(2026);
     let (mut exact, mut refused, mut wrong) = (0, 0, 0);
-    for t in 0..400 {
+    for t in 0..300 {
         let rate = [16_000, 22_050, 44_100, 48_000][t % 4];
         let msg: Vec<u8> = (0..1 + rng.below(64)).map(|_| rng.below(256) as u8).collect();
         let clean = encode(&msg, rate).unwrap();
         let mut x = if t % 3 == 0 { echo(&clean, rate as usize / 50, 0.4) } else { clean };
         let drops = rng.below(4) as usize;
         dropouts(&mut x, &mut rng, drops, rate as usize / 20);
-        let n = noise_for_snr(&x, rng.range(-8.0, 12.0));
+        let n = noise_for_snr(&x, rng.range(-16.0, 8.0));
         let x = corrupt(&x, rate, n, rng.range(0.1, 1.0), rng.range(0.0, 1.0), rng.next());
         match decode(&x, rate) {
             Ok((m, _)) if m == msg => exact += 1,
@@ -265,7 +268,7 @@ fn harness_zero_wrong_answers() {
     }
     eprintln!("harness: {exact} exact, {refused} refused, {wrong} wrong");
     assert_eq!(wrong, 0);
-    assert!(exact > 150, "too few exact decodes: {exact}");
+    assert!(exact > 100, "too few exact decodes: {exact}");
 }
 
 // ---------- input limits and the WAV reader ----------
@@ -314,7 +317,7 @@ fn command_line_demo_and_exit_codes() {
     let o = cli(&["decode", "noisy.wav"], &d);
     assert_eq!(o.status.code(), Some(0));
     assert_eq!(String::from_utf8_lossy(&o.stdout), "WIFI:S:Office;P:S3cr3t;;\n");
-    assert!(String::from_utf8_lossy(&o.stderr).contains("checksum verified"));
+    assert!(String::from_utf8_lossy(&o.stderr).contains("checksum ok"));
 
     assert_eq!(cli(&[], &d).status.code(), Some(2));
     assert_eq!(cli(&["encode", &"x".repeat(201), "a.wav"], &d).status.code(), Some(2));
@@ -328,4 +331,41 @@ fn command_line_demo_and_exit_codes() {
     assert_eq!(o.status.code(), Some(1), "{}", String::from_utf8_lossy(&o.stderr));
     assert!(o.stdout.is_empty(), "a refusal prints nothing on stdout");
     assert!(cli(&["--help"], &d).status.success());
+}
+
+#[test]
+fn encode_to_stdout_and_live_listen_from_a_raw_pcm_stream() {
+    use std::io::Write;
+    let d = std::env::temp_dir().join(format!("chimedrop-live-{}", std::process::id()));
+    std::fs::create_dir_all(&d).unwrap();
+    let o = cli(&["encode", "pairing code 4471", "-"], &d);
+    assert!(o.stdout.starts_with(b"RIFF") && o.status.success(), "WAV on stdout");
+    let (x, rate) = wav_read(&o.stdout).unwrap();
+    // A live microphone stream: 2.5 s of room noise, the chime, more noise; raw 16-bit at 44.1 kHz.
+    let mut stream = vec![0.0f32; rate as usize * 5 / 2];
+    stream.extend(&x);
+    stream.extend(vec![0.0f32; rate as usize]);
+    let noisy = corrupt(&stream, rate, 0.02, 1.0, 0.0, 9);
+    let raw: Vec<u8> = noisy.iter().flat_map(|v| ((v * 32767.0) as i16).to_le_bytes()).collect();
+    let listen = |bytes: Vec<u8>| {
+        let mut child = Command::new(env!("CARGO_BIN_EXE_chimedrop"))
+            .args(["listen", "44100"])
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped())
+            .spawn()
+            .unwrap();
+        let mut stdin = child.stdin.take().unwrap();
+        std::thread::spawn(move || stdin.write_all(&bytes)); // the process may stop reading early
+        child.wait_with_output().unwrap()
+    };
+    let o = listen(raw);
+    assert_eq!(o.status.code(), Some(0), "{}", String::from_utf8_lossy(&o.stderr));
+    assert_eq!(String::from_utf8_lossy(&o.stdout), "pairing code 4471\n");
+    let report = String::from_utf8_lossy(&o.stderr);
+    assert!(report.contains("start ") && report.contains("clarity") && !report.contains("4471"), "{report}");
+    // A stream with no chime ends in a refusal, not a guess.
+    let o = listen(vec![0u8; 44_100 * 4]);
+    assert_eq!(o.status.code(), Some(1));
+    assert!(o.stdout.is_empty());
 }

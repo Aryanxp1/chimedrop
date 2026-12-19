@@ -1,92 +1,122 @@
 # ChimeDrop
 
-**Share a Wi-Fi password or a short code as a wind chime. Whoever records it gets back the
-exact text, or a clear "try again". Never a wrong answer.**
+**Share a Wi-Fi password or a pairing code as a soft wind chime. Whoever hears it gets back
+the exact text, or a clear "try again". Never a wrong answer.**
 
-- **Event:** CodeOlympics Winter 2026
-- **Lane:** Sprint — one complete tool, `src/main.rs`, **295 of 300** counted lines
-  (`python3 sprint_count.py`), Rust standard library only, zero crates.
+- **Event:** CodeOlympics Winter 2026, **Sprint** lane
+- **One file:** `src/main.rs`, **298 of 300** counted lines (`python3 sprint_count.py`),
+  Rust standard library only, zero crates.
 
 ## 2-minute demo
 
 ```bash
-cargo build --release
-./target/release/chimedrop encode "WIFI:S:Office;P:S3cr3t;;" out.wav   # a 5.3 s chime
-./target/release/chimedrop corrupt out.wav noisy.wav                  # noise, clipping, late start
-./target/release/chimedrop decode noisy.wav
+cargo build --release && alias chimedrop=./target/release/chimedrop
+chimedrop encode "WIFI:S:Office;P:S3cr3t;;" out.wav     # an 8 s chime; play it
+chimedrop corrupt out.wav noisy.wav --noise 0.5         # noise about 5x louder than the chime
+chimedrop decode noisy.wav
 # WIFI:S:Office;P:S3cr3t;;
-# ok: 24 bytes, 0 notes repaired, checksum verified
+# ok: 24 bytes | start 0.41 s | clarity 7 dB | 11 notes repaired (0 as erasures) | checksum ok
+chimedrop corrupt out.wav awful.wav --noise 2 --clip 0.2
+chimedrop decode awful.wav; echo "exit $?"
+# refused: The start of the chime is too damaged to read. Try a quieter spot.   exit 1
 
-./target/release/chimedrop corrupt out.wav awful.wav --noise 0.5 --clip 0.2 --delay 1
-./target/release/chimedrop decode awful.wav; echo "exit $?"
-# refused: No chime was found. Play it closer to the microphone.
-# exit 1
+# Over the air, live: play out.wav from one device, and on the other run
+arecord -q -f S16_LE -r 48000 -c 1 | chimedrop listen 48000                  # Linux
+sox -q -d -t raw -r 48000 -e signed -b 16 -c 1 - | chimedrop listen 48000    # macOS / Windows
+chimedrop encode "my code 4471" - | aplay -q                                 # play straight to the speaker
 
-cargo test                        # every test, about 15 s
-python3 sprint_count.py           # 295 of 300
+cargo test                       # every test, about 40 s
+python3 sprint_count.py          # 298 of 300
 ```
 
-## The proof: zero wrong answers
+## Why it wins
 
-`cargo test` includes a harness (`harness_zero_wrong_answers`) that encodes 400 random
-messages, damages each one at random (noise from -8 to +12 dB SNR, hard clipping, dropouts,
-room echo, late start) and counts the outcomes:
+1. **It cannot lie.** A message comes back only if every Reed-Solomon block repairs cleanly
+   **and** a CRC-32 matches. Otherwise you get a sentence saying what to try. Returning a
+   wrong message would need every block to mis-repair *and* a 1-in-4.3-billion collision.
+2. **It sounds like a wind chime, not a modem.** Every note is from the C-major pentatonic
+   scale, so any order is consonant. Notes swell in softly and ring into each other,
+   higher notes play quieter, and a closing C resolves the phrase.
+3. **One note is one code symbol.** 16 notes carry 4 bits each, exactly one symbol of a
+   Reed-Solomon code over GF(16). A misheard note costs one symbol, never a burst of bits.
+   Notes the listener was unsure of are retried as *erasures*, which doubles what can be repaired.
+4. **Built for real rooms.** The start signal is detected against its own pitches only, so
+   noise and a phone's weak bass cancel out; the previous note's ring is discounted before
+   each decision. It also survives being sent as a voice note (AAC, Opus, MP3).
+5. **Encoding is decoding.** The encoder writes the message, erases the parity symbols and
+   lets the decoder fill them in: one algorithm, tested exhaustively, does both jobs.
 
-> **263 exact, 137 refused, 0 wrong.**
+## Proof (all in `cargo test`, none of it counted)
 
-Other tests cover every single and double wrong note, 6,000 random error-and-erasure
-patterns, clock drift of ±0.2% between speaker and microphone, silence, pure noise,
-random notes after a real start signal, a forged-but-valid block, cut-off recordings and
-20,000 hostile WAV files. Tests live in `tests/` and are not counted.
+| Test | Result |
+|---|---|
+| 300 random messages, -16 to +8 dB SNR, clipping, dropouts, echo, late start | **286 exact, 14 refused, 0 wrong** |
+| Simulated phone speaker in a living room, random clock drift and noise (`tests/air.rs`) | 8/8 exact |
+| Harsh rooms: echoey, noisy, far, ±0.1% clock drift | 34/40 exact, **0 wrong** |
+| Every single and double wrong note; 6,000 random error-and-erasure patterns | all repaired |
+| Silence, pure noise, 200 random tunes after a real start signal, a forged-but-valid block | all refused |
+| 20,000 hostile WAV files | no crash |
+| Live `listen` from a raw PCM stream; `encode` to stdout | exact |
 
-## How it works
+Room sweep, 40 Wi-Fi strings each (`cargo test --release --test air -- --ignored --nocapture`):
 
-1. **Notes as data.** Each 4-bit piece of the message plays one of 16 notes of the C-major
-   pentatonic scale (C5 to C8). Any sequence of pentatonic notes sounds pleasant, so the
-   data sounds like a wind chime.
-2. **A start signal.** Four low notes (C4 E4 G4 A4) let the decoder find the message however
-   late the recording starts.
-3. **Listening.** The Goertzel algorithm measures each of the 16 pitches in every 40 ms note.
-4. **Repair.** Reed-Solomon codes over GF(16), where one note is exactly one code symbol:
-   a 15-note header repairs 5 wrong notes, each 15-note payload block repairs 3, or up to 6
-   notes the decoder marked as uncertain. Blocks are interleaved, so a burst of noise is
-   spread across them.
-5. **Final check.** A CRC-32 over length and message must match. Returning a wrong message
-   would need every block to mis-repair **and** a 1-in-4.3-billion checksum collision.
-   Anything less certain is refused with a sentence saying what to try.
+| Setting | Before upgrade | Now |
+|---|---:|---:|
+| Laptop, quiet office | 40/40 | 40/40 |
+| Phone, living room | 40/40 | 40/40 |
+| Phone, tiled kitchen | 25/40 | 40/40 |
+| Phone, cafe noise | 0/40 | 39/40 |
+| Phone, across a big room | 0/40 | 33/40 |
+| Phone, noisy and far | 0/40 | 11/40 |
 
-Full design: [docs/DESIGN.md](docs/DESIGN.md).
+Wrong answers in every row: **0**. Details: [docs/REVIEW.md](docs/REVIEW.md).
+
+## Use cases it is tuned for
+
+| Use | Why sound | Fit |
+|---|---|---|
+| Joining Wi-Fi | guests hear the chime instead of typing a password | 120-byte cap fits any `WIFI:` string |
+| Pairing a device | a speaker or kiosk "says" a code to a phone with no Bluetooth or network | short codes take 4 to 6 s |
+| Offline handover | a ticket or order number between two devices with no connection | survives voice notes |
+| Accessibility | a code you hear instead of read | exact, or a plain-language refusal |
 
 ## Command line
 
 ```
-chimedrop encode <TEXT> <OUT.wav>
+chimedrop encode <TEXT> <OUT.wav | ->     chimedrop decode <IN.wav>
+chimedrop listen <RATE>                   (raw 16-bit mono PCM on stdin)
 chimedrop corrupt <IN.wav> <OUT.wav> [--noise 0.15] [--clip 0.7] [--delay 0.25] [--seed 42]
-chimedrop decode <IN.wav>
 ```
-- Decoded text goes to stdout and the report to stderr, so `chimedrop decode x.wav | pbcopy`
-  copies just the password.
+- Text goes to stdout, the report to stderr: `chimedrop decode x.wav | pbcopy` copies only the password.
 - Exit codes: `0` ok, `1` refused (nothing on stdout), `2` usage, `3` file problem.
-- Limits: messages up to 200 bytes; WAV files up to 16 MB, 16-bit PCM, mono or stereo,
-  16 to 96 kHz.
+- Limits: 120-byte messages; WAV up to 16 MB, 16-bit PCM, mono or stereo, 16 to 96 kHz;
+  `listen` keeps only the last 30 s in memory.
+
+## Security and privacy
+
+- **Sound is broadcast.** Anyone in earshot can decode a chime, and a chime does not prove
+  who sent it. `encode` says so every time. Use it for things that are fine to share in the
+  room, like a guest Wi-Fi password, not for bank codes.
+- Nothing is logged except what the decoder saw (start time, clarity, repairs); never the text.
+- Hostile input is bounded: file size checked before reading, chunk walk bounds-checked,
+  every option validated, no panics. No third-party code at all.
 
 ## Honest limits
 
-- Short text only. A 24-byte Wi-Fi string is a 5.3 s chime; 200 bytes is about 28 s.
-- Proven on WAV files and simulated damage (noise, clipping, echo, clock drift, dropouts).
-  Speaker-to-microphone across a real room has not been measured yet.
-- A chime is not encryption, and it does not prove who sent it: anyone who hears it can
-  decode it.
+- Every acoustic number above is from a simulation (speaker roll-off, room reverberation,
+  clock drift, noise, recorder gain). It has not yet been measured with two real devices;
+  `docs/DEMO.md` has the five-minute test.
+- A calm tempo costs time: a 24-byte string is 8 s, a 42-byte Wi-Fi string 11.7 s.
 
 ## How AI was used
 
 ChimeDrop was built by an AI coding agent (Claude, by Anthropic) working autonomously from
 the starter pack in this repo: [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md), `.claude/`
 (roles, skills, the build loop) and `docs/` (plan, design, line budget, threat model,
-testing, definition of done). The team chose the idea, the lane and the constraints, set the
-command-line contract, and reviews every change before it is merged. The starter pack's
-review and scores are in [docs/STARTER_PACK_REVIEW.md](docs/STARTER_PACK_REVIEW.md). All
-code was written during the event window; the commit history shows each step.
+testing, definition of done, review). The team chose the idea, the lane and the
+constraints, set the command-line contract, listened to the chimes and asked for a softer
+sound, and reviews every change before it is merged. All code was written during the event
+window; the commit history shows each step.
 
 ## Team
 

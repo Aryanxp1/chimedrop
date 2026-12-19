@@ -29,7 +29,8 @@ comes back as exactly that message or as a clear refusal. **Never a wrong answer
 
 ## Commands
 - `tests/check.sh` — the gate.
-- `cargo test` — every test, including the never-wrong harness (about 15 s).
+- `cargo test` — every test, including the never-wrong harness and the room simulation (about 40 s).
+- `cargo test --release --test air -- --ignored --nocapture` — the room sweep table.
 - `python3 sprint_count.py` — the official line counter.
 - `cargo run --release -- encode|corrupt|decode ...` — the tool.
 

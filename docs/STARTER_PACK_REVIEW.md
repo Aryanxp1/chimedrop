@@ -65,3 +65,12 @@ Changes:
 Why 10 for Sprint: every rule is checked by `tests/check.sh` or a checklist, every threat
 has a control and a named test, the line budget is measured per section with a cut order,
 and the pack contains nothing the lane forbids.
+
+## Round 4 — principal-engineer review of the product: 6/10 → 9/10 (10/10 after a two-device test)
+The pack had no acoustic model, no sound-quality requirement and no live input, so the
+build passed every test and still failed the real job (see `docs/REVIEW.md`). Added:
+- `tests/air.rs`: speaker, room, clock drift, resampling, noise and recorder gain, with a
+  sweep that prints a room table; acceptance rules "living room exact, harsh rooms never wrong".
+- Sound quality as a measured requirement (peak, loudness, spectral centre) in the modem skill.
+- `listen` and `encode -` in the CLI contract; a two-device test in `docs/DEMO.md`.
+- `docs/REVIEW.md` with before/after evidence; line budget and cut list updated in `docs/SCOPE.md`.
