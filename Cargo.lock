@@ -3,19 +3,5 @@
 version = 4
 
 [[package]]
-name = "chimedrop-cli"
+name = "chimedrop"
 version = "0.1.0"
-dependencies = [
- "chimedrop-core",
-]
-
-[[package]]
-name = "chimedrop-core"
-version = "0.1.0"
-
-[[package]]
-name = "chimedrop-wasm"
-version = "0.1.0"
-dependencies = [
- "chimedrop-core",
-]

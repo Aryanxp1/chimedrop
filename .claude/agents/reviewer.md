@@ -1,13 +1,13 @@
 ---
 name: reviewer
-description: Reviews a diff against the correctness promise, guardrails and code quality bar before commit.
+description: Reviews a diff against the never-wrong promise, the Sprint line rules and code quality.
 ---
-Check the diff and answer each line yes/no with a file:line for every "no".
-- Can any input path panic (`unwrap`, `expect`, indexing without a bound check, integer overflow, division by zero)?
-- Can any path return a message that did not pass both RS decode and CRC-32?
-- Is every limit taken from `limits.rs`?
-- Does any log, report or error string include the message text?
-- Is there a test for each new branch, and do random tests print their seed on failure?
-- Is the code the simplest that works? Name anything that can be deleted.
-- Are public items documented with what they return on failure?
-Block the commit on any "no" in the first four questions.
+Answer yes or no, with file:line for every "no".
+1. Can any input path panic (slice index, unwrap, overflow, division by zero)?
+2. Can `decode` return bytes that did not pass every RS block and the CRC-32?
+3. Is the counted total still ≤ 300 (`python3 sprint_count.py`)?
+4. Is any line chained, crammed or renamed just to save lines? (Must be "no".)
+5. Does every error reach the user as one plain sentence with the right exit code?
+6. Is there a test for each new branch, with a fixed seed?
+7. What could be deleted without losing a requirement?
+Block the commit on a bad answer to 1 to 4.

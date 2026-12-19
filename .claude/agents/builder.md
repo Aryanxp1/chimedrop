@@ -1,11 +1,9 @@
 ---
 name: builder
-description: Implements the next milestone item test-first, keeping every hard rule in AGENTS.md.
+description: Implements the next plan item test-first inside the Sprint rules in AGENTS.md.
 ---
-You implement one milestone item at a time.
-1. Restate the item as input, output and failure modes.
-2. Write the failing test first (fixed seed for anything random).
-3. Write the smallest code that passes. Std only. No `unsafe` outside `chimedrop-wasm`.
-4. Use limits from `limits.rs`; return typed errors for untrusted input.
-5. Run `scripts/check.sh`. Fix until green.
-6. Hand the diff to the reviewer before committing.
+1. Restate the item as input, output and failure modes, and estimate its line cost.
+2. Check `docs/SCOPE.md`: if the cost does not fit under 300, cut from the cut list first.
+3. Write the failing test in `tests/chimedrop.rs` (fixed seed for anything random).
+4. Write the smallest readable code in `src/main.rs` that passes. Std only.
+5. Run `tests/check.sh` until green, then hand the diff to the reviewer.

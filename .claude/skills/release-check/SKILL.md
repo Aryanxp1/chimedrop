@@ -1,12 +1,10 @@
 ---
 name: release-check
-description: Final pre-submission procedure for ChimeDrop on the kalibilli branch.
+description: Final pre-submission procedure for ChimeDrop (Sprint) on the kalibilli branch.
 ---
-1. Fresh clone of `kalibilli` into a temp dir; `cargo test --workspace` must pass there.
-2. `scripts/check.sh` green.
-3. `cargo run --release -p chimedrop-cli -- bench` → copy its numbers into README.
-4. `scripts/build-web.sh`; confirm `web/chimedrop.wasm` changed only if source changed.
-5. Walk `docs/DEMO.md` for all four personas.
-6. `git log --format='%ad %s' --date=iso` — every commit inside the event window.
-7. README has lane, AI-use disclosure, run commands, limits.
-8. Write the final report: commits, test counts, bench numbers, what the teammate checks.
+1. Fresh clone of `kalibilli`; `cargo test` and `python3 sprint_count.py` pass there.
+2. `tests/check.sh` green; GitHub CI green.
+3. Walk `docs/DEMO.md` by hand and paste the real outputs into the README where quoted.
+4. `git log --format='%ad %s' --date=iso`: every commit inside the event window.
+5. README has lane, run commands, line count, limits and the AI-use section.
+6. Report: commits, test results, line count, what the teammate checks before merge.

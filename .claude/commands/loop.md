@@ -1,4 +1,3 @@
-Run one build iteration as described in AGENTS.md "The loop":
-pick the next milestone item from docs/PLAN.md, write the failing test, implement,
-run scripts/check.sh, self-review with .claude/agents/reviewer.md, commit, push to
-kalibilli, append one line to docs/DEVLOG.md. Stop and ask per docs/SCOPE.md.
+Run one build iteration as AGENTS.md "The loop" describes: next plan item, failing test in
+tests/chimedrop.rs, smallest readable code in src/main.rs, tests/check.sh, reviewer
+checklist, commit, push to kalibilli, one line in docs/DEVLOG.md.

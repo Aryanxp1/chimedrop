@@ -1,5 +1,8 @@
 # Starter pack review
 
+Rated three times: first draft, after fixes (for the Precision lane), and after the team
+chose the Sprint lane.
+
 The starter pack is what an autonomous coding agent reads before and during the build.
 It was rated twice: once as first drafted, once after fixing every gap found.
 
@@ -32,7 +35,7 @@ Added:
 - `.claude/agents/` — builder, reviewer, security-auditor roles.
 - `.claude/skills/` — reed-solomon, modem-dsp, release-check skills with exact procedures.
 - `.claude/commands/loop.md` — the loop as a slash command.
-- `scripts/check.sh` — the single gate; `.github/workflows/ci.yml` runs it.
+- the single gate script, run by `.github/workflows/ci.yml` (moved to `tests/check.sh` in round 3).
 - `CLAUDE.md` — entry point for Claude Code that defers to `AGENTS.md`.
 
 Why 10 and not 9: every reference resolves, every rule is testable by a script or a
@@ -41,3 +44,24 @@ control and a test that exercises it, and the agent knows what to cut and when t
 What would still improve it in a longer project (not needed for a 3-day event): fuzzing
 with cargo-fuzz (needs nightly and a crate), a real acoustic test rig, and usability tests
 with real people.
+
+## Round 3 — re-scoped for Sprint: 6/10, then 10/10
+The team chose Sprint (one tool, ≤ 300 counted lines, standard library only). Measured
+against that, the round-2 pack scored 6: it planned a workspace of three crates, a web UI,
+a server and a WASM module, none of which fit, and it had no line budget at all.
+
+Changes:
+- `AGENTS.md` and `CLAUDE.md` rewritten around the Sprint rules, the team's CLI contract
+  (`encode`, `corrupt`, `decode`) and the no-minification rule.
+- `docs/SCOPE.md` now holds a per-section line budget, a cut list and stop rules.
+- New skill `.claude/skills/line-budget` (legitimate ways to save lines, and banned ones).
+- Reviewer checklist gained "≤ 300 counted lines" and "nothing minified".
+- Threat model, guardrails, personas and testing rewritten for a CLI: plain-sentence
+  errors, stdout/stderr split, exit codes, hostile WAV bytes, the never-wrong harness.
+- `docs/DESIGN.md` replaces the earlier Python/Hamming(7,4) draft with the Rust design.
+- The gate moved to `tests/check.sh` (shell scripts outside tests/ count as code) and adds
+  the line count, a no-crates check and a width check. CI runs it.
+
+Why 10 for Sprint: every rule is checked by `tests/check.sh` or a checklist, every threat
+has a control and a named test, the line budget is measured per section with a cut order,
+and the pack contains nothing the lane forbids.

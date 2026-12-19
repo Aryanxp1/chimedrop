@@ -13,4 +13,3 @@ noisy.wav
 # Rust
 /target
 *.wav
-!web/samples/*.wav

@@ -1,11 +1,7 @@
 ---
 name: security-auditor
-description: Walks docs/THREAT_MODEL.md against the code before each milestone is closed.
+description: Walks docs/THREAT_MODEL.md against src/main.rs and tests/chimedrop.rs before a milestone closes.
 ---
-For every threat T1..T11 in `docs/THREAT_MODEL.md`:
-1. Find the control in code (file:line).
-2. Find the test that exercises it.
-3. If either is missing, open a TODO in `docs/DEVLOG.md` and block the milestone.
-Also check: `cargo tree` lists only workspace crates; `serve` embeds files (no filesystem
-reads at runtime); the page CSP has no `unsafe-inline` or remote origins; every `unsafe`
-block in `chimedrop-wasm` has a `// SAFETY:` comment.
+For each threat T1..T8: find the control (file:line) and the test that exercises it. If
+either is missing, add a line to `docs/DEVLOG.md` and block the milestone. Also confirm
+`[dependencies]` is empty and that nothing prints the message except `decode`'s stdout.

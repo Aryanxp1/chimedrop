@@ -1,20 +1,28 @@
-# Scope, priorities and stop rules
+# Scope and line budget
 
-## Priority order (build top to bottom)
-1. P0 Core codec: GF(16), RS, CRC, frame, modem, WAV, channel harness, tests.
-2. P0 CLI: encode, decode, corrupt, bench.
-3. P0 README with AI-use disclosure.
-4. P1 Web UI via WASM: encode/play/download, decode from file.
-5. P1 `serve` with security headers, health and metrics.
-6. P2 Microphone decoding in the browser (experimental, labelled so).
-7. P2 Errors-and-erasures retry pass; per-symbol timing re-tracking.
+Counted lines in `src/main.rs` by section (Dec 19, total 295 of 300):
 
-## Cut list (drop from the bottom if time runs short)
-Timing re-tracking → mic decoding → metrics endpoint → erasures retry. Never cut tests,
-limits, or the README.
+| Section | Lines |
+|---|---:|
+| constants | 11 |
+| GF(16) | 24 |
+| Reed-Solomon (encode, errors+erasures decode, retry) | 54 |
+| Frame (CRC-32, header, interleaving) | 22 |
+| Modem (notes, synthesis, sync, detection) | 55 |
+| encode / decode | 38 |
+| WAV + corrupt | 42 |
+| command line | 49 |
+
+## Rules
+- Any new line must be paid for: name what it buys (works, lane fit, quality, originality).
+- Never save lines by minifying. Save them by deleting features.
+
+## Cut list (in this order, if a fix needs room)
+1. Stereo WAV support (mono only).
+2. Erasure retry (errors-only repair; heavy-damage success drops, wrong answers stay 0).
+3. WAVE_FORMAT_EXTENSIBLE header support.
 
 ## Stop and ask a human when
-- The repo already contains a different lane choice or a conflicting design.
-- A push to `kalibilli` is rejected (never work around it with another branch or force).
-- A change would need a third-party crate or a network service.
-- Two hours pass on one bug without progress: log it in `docs/DEVLOG.md`, cut, move on.
+- A push to `kalibilli` is rejected.
+- A change would need a crate or more than 300 lines.
+- One bug takes two hours without progress: log it in `docs/DEVLOG.md` and cut.

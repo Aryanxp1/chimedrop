@@ -1,22 +1,16 @@
-[workspace]
-resolver = "2"
-members = ["crates/chimedrop-core", "crates/chimedrop-cli", "crates/chimedrop-wasm"]
-
-[workspace.package]
+[package]
+name = "chimedrop"
 version = "0.1.0"
 edition = "2021"
+rust-version = "1.85"
+description = "A short message becomes a wind chime and comes back exactly, or not at all."
 license = "MIT"
-rust-version = "1.88"
 
-[workspace.lints.rust]
-unsafe_op_in_unsafe_fn = "deny"
-
-[workspace.lints.clippy]
-unwrap_used = "deny"
-expect_used = "deny"
-panic = "deny"
+[dependencies]
 
 [profile.release]
 opt-level = 3
-lto = true
-codegen-units = 1
+
+# Tests run thousands of decodes; optimise them so `cargo test` takes seconds, not minutes.
+[profile.test]
+opt-level = 3
