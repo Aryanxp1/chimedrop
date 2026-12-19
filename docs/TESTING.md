@@ -1,22 +1,18 @@
-# Testing strategy
+# Testing
 
-One command runs everything: `cargo test --workspace`.
-`scripts/check.sh` adds formatting, clippy and a bench smoke run.
+One command: `cargo test` (about 15 s; tests are compiled with optimisation).
+`tests/chimedrop.rs` includes `src/main.rs` as a module, so functions are tested directly
+and the binary is tested end to end. Tests are not counted by the Sprint counter.
 
-## Layers
 | Layer | What | Oracle |
 |---|---|---|
-| GF(16) | field axioms over all 16×16 pairs: associativity, inverses, distributivity | exhaustive |
-| Reed-Solomon | every message round-trips; every pattern of ≤ t errors corrected (exhaustive for single and double errors on fixed messages, seeded random for t); errors+erasures with 2e+f ≤ n−k corrected; beyond capacity never returns the original silently changed (result is error or a valid codeword, never a panic) | re-encode and compare |
-| CRC-32 | known vectors ("123456789" → 0xCBF43926) | published check value |
-| Frame | bytes → symbols → bytes for lengths 0..=MAX; interleaver is a permutation and its own inverse pair; length-lie rejected | identity |
-| WAV | write→read identity; seeded random-bytes inputs never panic; limit violations return typed errors | identity / no panic |
-| Modem | clean PCM round-trip at 16k, 44.1k, 48k; offset 0..2 s; gain 0.05..1.0; clipping; white noise at SNR 20→0 dB; room echoes; clock drift ±0.2% | identity |
-| End to end | `encode → channel damage → decode` with fixed seeds; result is exact or a clean error | **wrong answers must be 0** |
-| CLI | exit codes and JSON shape | snapshot of keys |
-| Server | 405 on POST, 404 on unknown, traversal attempt 404, CSP header present, 431 on huge header | status codes |
+| GF(16) | tables re-derived from x^4 + x + 1; commutativity, associativity, distributivity, inverses over all elements | exhaustive |
+| Reed-Solomon | every single error and every pair of errors; 6 000 random errors+erasures up to capacity; 5 000 random words beyond capacity | re-encode and compare |
+| CRC-32 | "123456789" → 0xCBF43926 | published check value |
+| Frame + modem | lengths 0..200 at 16, 22.05, 44.1, 48, 96 kHz; Unicode and binary | identity |
+| Damage | judge demo damage; echo + clock drift ±0.2% + dropouts; silence, noise, impostors | exact or refused |
+| Harness | 400 random messages under random noise (-8 to 12 dB SNR), clipping, dropouts, echo, late start | **wrong = 0** |
+| WAV | write/read identity; 20 000 hostile byte strings | no panic |
+| CLI | the judge demo, exit codes 0/1/2/3, nothing on stdout when refused | process output |
 
-## Rules
-- Every random test uses a fixed seed printed on failure, so failures reproduce.
-- A bug fix lands with the test that would have caught it.
-- No test sleeps; the server test binds to port 0.
+Rules: fixed seeds; a bug fix lands with the test that would have caught it.

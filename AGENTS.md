@@ -1,39 +1,36 @@
-# AGENTS.md — how an autonomous agent builds ChimeDrop
+# AGENTS.md — how an autonomous agent builds ChimeDrop (Sprint lane)
 
-Read this file fully before touching code. `docs/PLAN.md` explains what and why.
+Read this first, then `docs/PLAN.md`, `docs/GUARDRAILS.md` and `docs/SCOPE.md`.
 
 ## Mission
-Exact message or clean failure. Never a wrong answer. Every change serves that promise,
-then the personas in `docs/PERSONAS.md`.
+One complete tool in one Rust file: a short message becomes a wind chime, and the chime
+comes back as exactly that message or as a clear refusal. **Never a wrong answer.**
 
-## Hard rules
-1. Push only to branch `kalibilli`. Never push to `main`, never force-push, never merge.
-2. Every line of code is written inside the event window (Dec 18 18:00 UTC to Dec 21 18:00 UTC).
-   Do not paste code from other projects or the internet.
-3. No third-party crates. Rust standard library only. (Zero supply-chain surface is a feature.)
-4. `chimedrop-core` keeps `#![forbid(unsafe_code)]`. Only `chimedrop-wasm` may use `unsafe`,
-   and each `unsafe` block carries a `// SAFETY:` comment.
-5. No `unwrap()`/`expect()`/`panic!` on input-dependent paths. Untrusted input (WAV bytes,
-   text, HTTP requests) returns typed errors.
-6. Every public function that handles untrusted input has a size limit from `docs/GUARDRAILS.md`.
-7. `scripts/check.sh` must pass before every commit.
+## Hard rules (Sprint)
+1. **300 counted lines or fewer** in `src/main.rs`, as counted by `python3 sprint_count.py`
+   (blank lines and comments are free; a line over 120 characters counts more than once).
+2. **No minification.** Never chain statements, cram blocks or shorten names to game the
+   counter; judges penalise it. `cargo fmt` with `rustfmt.toml` decides the layout.
+3. **Rust standard library only.** `[dependencies]` stays empty.
+4. **Tests are free but hold no app logic.** Everything the tool does lives in `src/main.rs`.
+5. **No panics on input.** Bad text, files or flags give a sentence and an exit code.
+6. **Every line written inside the event window** (Dec 18 18:00 UTC to Dec 21 18:00 UTC).
+   No code copied from other projects or the internet.
+7. **Push only to `kalibilli`.** Never push to `main`, never force-push, never merge.
+8. `tests/check.sh` passes before every commit.
 
-## The loop (repeat until Definition of Done)
-1. **Pick** the next unchecked item in `docs/PLAN.md` milestones.
-2. **Spec** it in one paragraph in the commit body: input, output, failure modes.
-3. **Test first**: write the failing test (unit, round-trip or property with a fixed seed).
-4. **Build** the smallest code that passes.
-5. **Check**: `scripts/check.sh` (fmt, clippy -D warnings, tests, bench smoke).
-6. **Review**: run the reviewer checklist in `.claude/agents/reviewer.md` on your own diff.
-7. **Commit** small, with a message `area: what changed` and push to `kalibilli`.
-8. **Log** what you learned in `docs/DEVLOG.md` (one line per loop).
+## The loop
+1. Pick the next item in `docs/PLAN.md`; check its line cost against `docs/SCOPE.md`.
+2. Write the failing test in `tests/chimedrop.rs` (fixed seeds for anything random).
+3. Write the smallest readable code that passes.
+4. Run `tests/check.sh` (fmt, clippy -D warnings, tests, line count, std only, width).
+5. Review the diff with `.claude/agents/reviewer.md`.
+6. Commit small (`area: change`), push to `kalibilli`, add one line to `docs/DEVLOG.md`.
 
 ## Commands
-- `scripts/check.sh` — the one gate.
-- `cargo test --workspace` — the one-command proof for judges.
-- `cargo run -p chimedrop-cli -- bench --trials 2000` — adversarial harness.
-- `scripts/build-web.sh` — rebuild `web/chimedrop.wasm`.
-- `cargo run -p chimedrop-cli -- serve` — local UI at http://127.0.0.1:8787.
+- `tests/check.sh` — the gate.
+- `cargo test` — every test, including the never-wrong harness (about 15 s).
+- `python3 sprint_count.py` — the official line counter.
+- `cargo run --release -- encode|corrupt|decode ...` — the tool.
 
-## Definition of Done
-See `docs/DEFINITION_OF_DONE.md`.
+Definition of Done: `docs/DEFINITION_OF_DONE.md`.

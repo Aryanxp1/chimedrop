@@ -1,11 +1,19 @@
-# CLAUDE.md
+# CLAUDE.md — ChimeDrop (CodeOlympics Winter 2026, Sprint)
 
-This repository is built by an autonomous agent. `AGENTS.md` is the source of truth;
-read it first, then `docs/PLAN.md`, `docs/GUARDRAILS.md` and `docs/SCOPE.md`.
+`AGENTS.md` is the source of truth. Claude Code specifics:
+- Roles: `.claude/agents/` (builder, reviewer, security-auditor).
+- Procedures: `.claude/skills/` (reed-solomon, modem-dsp, line-budget, release-check).
+- `/loop` (`.claude/commands/loop.md`) runs one build iteration.
+- Gate: `tests/check.sh`. Push to `kalibilli` only.
 
-Claude Code specifics:
-- Roles live in `.claude/agents/` (builder, reviewer, security-auditor).
-- Procedures live in `.claude/skills/` (reed-solomon, modem-dsp, release-check).
-- `/loop` (in `.claude/commands/loop.md`) runs one build iteration.
-- The only gate is `scripts/check.sh`. Do not commit if it fails.
-- Push to `kalibilli` only. Never force-push. Never merge.
+## CLI contract (shared with the team)
+- `chimedrop encode <text> <out.wav>`: 16-bit mono PCM chime at 44.1 kHz.
+  Fails cleanly (exit 2, one sentence on stderr) on a message over 200 bytes.
+- `chimedrop corrupt <in.wav> <out.wav> [--noise 0.15] [--clip 0.7] [--delay 0.25] [--seed 42]`:
+  Gaussian noise (std dev, full scale = 1), hard clipping at a fraction of the peak, a late
+  start in seconds, a seed for repeatable damage.
+- `chimedrop decode <in.wav>`: exact text on stdout and a one-line report on stderr, exit 0;
+  or a refusal sentence on stderr, nothing on stdout, exit 1. **Never corrupted text.**
+- Exit codes: 0 ok, 1 refused, 2 usage, 3 file problem.
+
+Design: `docs/DESIGN.md`. Line budget: `docs/SCOPE.md`.
