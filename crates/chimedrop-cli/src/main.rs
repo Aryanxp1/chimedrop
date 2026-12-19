@@ -5,6 +5,7 @@
 mod args;
 mod bench;
 mod json;
+mod serve;
 
 use args::Args;
 use chimedrop_core::channel::{apply, Damage};
@@ -23,6 +24,7 @@ USAGE:
                     [--snr 6] [--dropouts 0] [--dropout-ms 40] [--hum 0] [--seed 42]
   chimedrop bench [--trials 300] [--seed 7] [--json] [--fail-on-wrong]
   chimedrop demo
+  chimedrop serve [--addr 127.0.0.1:8787]
   chimedrop --version
 
 Text '-' reads the message from stdin. Messages are at most 200 bytes of UTF-8.
@@ -55,6 +57,7 @@ fn main() -> ExitCode {
         Some("corrupt") => cmd_corrupt(&raw[1..]),
         Some("bench") => cmd_bench(&raw[1..]),
         Some("demo") => cmd_demo(),
+        Some("serve") => cmd_serve(&raw[1..]),
         Some("--version" | "-V") => {
             println!("chimedrop {}", env!("CARGO_PKG_VERSION"));
             Ok(())
@@ -373,5 +376,23 @@ fn cmd_demo() -> Result<(), Fail> {
             println!("3. decode  -> clean failure: {}", e.hint());
             Err(Fail::Decode)
         }
+    }
+}
+
+fn cmd_serve(raw: &[String]) -> Result<(), Fail> {
+    let a = Args::parse(raw, &[]).map_err(Fail::Usage)?;
+    a.only(&["addr"]).map_err(Fail::Usage)?;
+    let addr = a.get("addr").unwrap_or("127.0.0.1:8787");
+    let (local, _metrics) =
+        serve::start(addr).map_err(|e| Fail::Io(format!("cannot listen on {addr}: {e}")))?;
+    if !local.ip().is_loopback() {
+        eprintln!("warning: listening on {local}, reachable from other machines");
+    }
+    eprintln!(
+        "ChimeDrop UI at http://{local}/  ({} workers, health at /healthz, metrics at /metrics; Ctrl+C to stop)",
+        serve::WORKERS
+    );
+    loop {
+        std::thread::park();
     }
 }

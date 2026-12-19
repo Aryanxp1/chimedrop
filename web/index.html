@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>ChimeDrop: share a message as a chime</title>
+  <meta name="description" content="Turn a Wi-Fi password or short code into a wind chime, and hear it back exactly.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><use href="favicon.svg#mark"/></svg>
+      <span>ChimeDrop</span>
+    </div>
+    <p class="tag">Share a password as a wind chime. It comes back exact, or not at all.</p>
+  </header>
+
+  <main id="main">
+    <div class="tabs" role="tablist" aria-label="Mode">
+      <button role="tab" id="tab-send" aria-controls="panel-send" aria-selected="true">Send</button>
+      <button role="tab" id="tab-receive" aria-controls="panel-receive" aria-selected="false" tabindex="-1">Receive</button>
+      <button role="tab" id="tab-how" aria-controls="panel-how" aria-selected="false" tabindex="-1">How it works</button>
+    </div>
+
+    <canvas id="chimes" class="chimes" width="640" height="200" role="img" aria-label="Sixteen chime tubes that light up as notes play"></canvas>
+
+    <!-- SEND: Priya, the host -->
+    <section id="panel-send" role="tabpanel" aria-labelledby="tab-send" class="panel">
+      <div class="seg" role="radiogroup" aria-label="What to send">
+        <label><input type="radio" name="kind" value="wifi" checked> Wi-Fi</label>
+        <label><input type="radio" name="kind" value="text"> Text</label>
+      </div>
+
+      <form id="wifi-form" class="fields" autocomplete="off">
+        <label for="ssid">Network name</label>
+        <input id="ssid" name="ssid" maxlength="64" spellcheck="false" placeholder="Cafe Guest">
+        <label for="pass">Password</label>
+        <div class="row">
+          <input id="pass" name="pass" type="password" maxlength="63" spellcheck="false">
+          <button type="button" id="reveal" class="ghost" aria-pressed="false">Show</button>
+        </div>
+        <label for="sec">Security</label>
+        <select id="sec" name="sec">
+          <option value="WPA">WPA / WPA2 / WPA3</option>
+          <option value="WEP">WEP</option>
+          <option value="nopass">None (open network)</option>
+        </select>
+        <label class="check"><input type="checkbox" id="hidden"> Hidden network</label>
+      </form>
+
+      <form id="text-form" class="fields" hidden>
+        <label for="free">Message</label>
+        <textarea id="free" rows="3" spellcheck="false" placeholder="A pairing code, a ticket number, a short note"></textarea>
+      </form>
+
+      <p class="meter-line"><span id="bytes">0 / 200 bytes</span> · <span id="duration">chime length 1.3 s</span></p>
+      <div class="actions">
+        <button id="play" class="primary">Play chime</button>
+        <button id="download" class="secondary">Download WAV</button>
+      </div>
+      <p id="send-status" class="status" aria-live="polite"></p>
+    </section>
+
+    <!-- RECEIVE: Arjun, the guest -->
+    <section id="panel-receive" role="tabpanel" aria-labelledby="tab-receive" class="panel" hidden>
+      <div class="actions">
+        <button id="listen" class="primary">Listen</button>
+        <label class="secondary file">Open a recording<input id="file" type="file" accept=".wav,audio/wav"></label>
+      </div>
+      <div class="level" aria-hidden="true"><div id="level-bar"></div></div>
+      <p id="recv-status" class="status" aria-live="polite">Press Listen, then hold your device near the speaker.</p>
+
+      <div id="result" class="result" hidden>
+        <h2 id="result-title">Received</h2>
+        <dl id="wifi-result" hidden>
+          <dt>Network</dt><dd id="r-ssid"></dd>
+          <dt>Password</dt><dd id="r-pass" class="mono"></dd>
+        </dl>
+        <pre id="text-result" class="mono" hidden></pre>
+        <div class="actions">
+          <button id="copy" class="primary">Copy</button>
+          <button id="copy-all" class="secondary" hidden>Copy full Wi-Fi string</button>
+        </div>
+      </div>
+
+      <details id="details" class="details" hidden>
+        <summary>What the decoder saw</summary>
+        <dl id="report"></dl>
+      </details>
+    </section>
+
+    <!-- HOW: Meera, the judge -->
+    <section id="panel-how" role="tabpanel" aria-labelledby="tab-how" class="panel" hidden>
+      <ol class="how">
+        <li><strong>Notes as data.</strong> Each 4-bit piece of the message becomes one of 16 notes from a pentatonic scale (C5 to C8). Any order of pentatonic notes sounds pleasant.</li>
+        <li><strong>A start signal.</strong> Four low notes (C4 E4 G4 A4) tell the listener where the message begins, however late the recording starts.</li>
+        <li><strong>Self-repair.</strong> Reed-Solomon codes fix up to 3 wrong notes in every 15, and more when a note is marked as uncertain. Blocks are interleaved so a burst of noise is spread out.</li>
+        <li><strong>A final check.</strong> A CRC-32 checksum must match before anything is shown. If it does not, you get a clear failure, never a wrong password.</li>
+      </ol>
+      <p class="note">Everything runs on this device; nothing is uploaded. A chime is not encryption: anyone who hears it can decode it.</p>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>Runs entirely in your browser.</span>
+    <span>Built in Rust for CodeOlympics Winter 2026.</span>
+  </footer>
+</body>
+</html>

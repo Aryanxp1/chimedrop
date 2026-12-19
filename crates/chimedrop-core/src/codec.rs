@@ -205,6 +205,19 @@ pub fn duration_seconds(len: usize) -> f64 {
 
 const MAX_SYNC_CANDIDATES: usize = 3;
 
+/// `Instant::now()` panics on wasm32-unknown-unknown, so timings are skipped there.
+fn start_clock() -> Option<Instant> {
+    if cfg!(target_family = "wasm") {
+        None
+    } else {
+        Some(Instant::now())
+    }
+}
+
+fn micros(t: Option<Instant>) -> u64 {
+    t.map_or(0, |t| t.elapsed().as_micros() as u64)
+}
+
 /// Decode mono PCM. Returns the exact message or a typed error, never a guess.
 pub fn decode(samples: &[f32], sample_rate: u32) -> DecodeOutcome {
     let mut report = DecodeReport {
@@ -230,15 +243,15 @@ pub fn decode(samples: &[f32], sample_rate: u32) -> DecodeOutcome {
         return finish(report, Err(DecodeError::TooLong));
     }
 
-    let t0 = Instant::now();
+    let t0 = start_clock();
     let candidates = modem::find_preambles(samples, sample_rate, MAX_SYNC_CANDIDATES);
-    report.sync_us = t0.elapsed().as_micros() as u64;
+    report.sync_us = micros(t0);
     report.sync_candidates = candidates.len();
     if candidates.is_empty() {
         return finish(report, Err(DecodeError::NoSignal));
     }
 
-    let t1 = Instant::now();
+    let t1 = start_clock();
     let mut last_err = DecodeError::NoSignal;
     let mut best_rank = 0usize;
     for sync in candidates {
@@ -266,7 +279,7 @@ pub fn decode(samples: &[f32], sample_rate: u32) -> DecodeOutcome {
                 report.symbols_corrected = stats.header_fixed + stats.payload_fixed;
                 report.erasures_used = stats.erasures_used;
                 report.codewords = stats.codewords;
-                report.decode_us = t1.elapsed().as_micros() as u64;
+                report.decode_us = micros(t1);
                 return finish(report, Ok(message));
             }
             Err(e) => {
@@ -282,7 +295,7 @@ pub fn decode(samples: &[f32], sample_rate: u32) -> DecodeOutcome {
             }
         }
     }
-    report.decode_us = t1.elapsed().as_micros() as u64;
+    report.decode_us = micros(t1);
     finish(report, Err(last_err))
 }
 
