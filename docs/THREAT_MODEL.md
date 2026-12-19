@@ -26,7 +26,7 @@
 | T6 | HTTP slowloris / big requests | Read timeout, header size cap, only GET/HEAD, fixed file allow-list, bounded worker threads | server tests |
 | T7 | Path traversal in `serve` | No filesystem access at runtime: files are embedded, looked up in a fixed table | server test |
 | T8 | XSS via decoded text | Page writes decoded text with `textContent` only; strict CSP without `unsafe-inline` | review + CSP header test |
-| T9 | WASM FFI misuse (bad pointer/len) | JS glue is the only caller; Rust side validates lengths against limits before use | wasm glue test in Node |
+| T9 | WASM FFI misuse (bad pointer/len) | JS glue is the only caller; Rust side validates lengths against limits before use | `scripts/test-web.mjs` (Node) |
 | T10 | Secret leaks through logs | Logs and reports never include the message text, only its length and outcome | report test |
 | T11 | Supply-chain compromise | Zero third-party crates; no CDN on the page | `cargo tree` shows workspace only |
 

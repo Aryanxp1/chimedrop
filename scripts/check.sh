@@ -7,6 +7,8 @@ echo "== clippy"; cargo clippy --workspace --all-targets -- -D warnings
 echo "== test";   cargo test --workspace --quiet
 echo "== bench smoke"
 cargo run --quiet --release -p chimedrop-cli -- bench --trials 200 --seed 7 --fail-on-wrong
+echo "== web module"
+if command -v node >/dev/null; then node scripts/test-web.mjs; else echo "node not found, skipped"; fi
 echo "== deps (must be workspace only)"
 if cargo tree --workspace --prefix none --edges normal,build,dev | grep -v '^chimedrop' | grep -q .; then
   echo "third-party crate found"; exit 1
