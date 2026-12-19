@@ -17,6 +17,17 @@ pub enum Damage {
     Dropouts(usize, f64),
     /// Add a steady interfering tone at a random audible frequency with this relative amplitude.
     Hum(f64),
+    /// Room echo: `taps` reflections, each `delay` seconds after the last and `decay` times as loud.
+    Echo {
+        /// Number of reflections.
+        taps: usize,
+        /// Seconds between reflections.
+        delay: f64,
+        /// Loudness of each reflection relative to the previous one (0..1).
+        decay: f64,
+    },
+    /// Clock mismatch between speaker and microphone, in parts per million (resampled).
+    Drift(f64),
 }
 
 fn rms(x: &[f32]) -> f64 {
@@ -68,6 +79,38 @@ pub fn apply(samples: &[f32], sample_rate: u32, damage: &[Damage], seed: u64) ->
                     let t = i as f64 / sr;
                     *v = (f64::from(*v) + a * (2.0 * std::f64::consts::PI * f * t).sin()) as f32;
                 }
+            }
+            Damage::Echo { taps, delay, decay } => {
+                let d = (delay.max(0.0) * sr) as usize;
+                if d > 0 {
+                    let src = x.clone();
+                    let mut gain = 1.0;
+                    for k in 1..=taps.min(16) {
+                        gain *= decay.clamp(0.0, 0.99);
+                        let shift = k * d;
+                        for i in shift..x.len() {
+                            x[i] += (f64::from(src[i - shift]) * gain) as f32;
+                        }
+                    }
+                    let peak = x.iter().fold(0.0f32, |m, v| m.max(v.abs()));
+                    if peak > 1.0 {
+                        x.iter_mut().for_each(|v| *v /= peak);
+                    }
+                }
+            }
+            Damage::Drift(ppm) => {
+                let ratio = 1.0 + ppm.clamp(-50_000.0, 50_000.0) / 1e6;
+                let n = (x.len() as f64 / ratio) as usize;
+                x = (0..n)
+                    .map(|i| {
+                        let pos = i as f64 * ratio;
+                        let j = pos.floor() as usize;
+                        let f = (pos - j as f64) as f32;
+                        let a = x.get(j).copied().unwrap_or(0.0);
+                        let b = x.get(j + 1).copied().unwrap_or(a);
+                        a + (b - a) * f
+                    })
+                    .collect();
             }
         }
     }

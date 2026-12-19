@@ -61,6 +61,34 @@ fn survives_dropouts_and_hum() {
 }
 
 #[test]
+fn survives_room_echo_and_clock_drift() {
+    // A speaker-to-microphone path: reflections, mismatched clocks, background noise.
+    for (seed, ppm) in [
+        (1u64, -2000.0),
+        (2, -300.0),
+        (3, 0.0),
+        (4, 300.0),
+        (5, 2000.0),
+    ] {
+        let d = [
+            Damage::Offset(0.3),
+            Damage::Echo {
+                taps: 3,
+                delay: 0.02,
+                decay: 0.45,
+            },
+            Damage::Drift(ppm),
+            Damage::Noise(12.0),
+        ];
+        assert_eq!(
+            roundtrip(MSG, 48_000, &d, seed).unwrap(),
+            MSG,
+            "drift {ppm} ppm"
+        );
+    }
+}
+
+#[test]
 fn never_returns_a_wrong_message_under_heavy_damage() {
     let mut rng = Rng::new(2024);
     let mut wrong = 0;

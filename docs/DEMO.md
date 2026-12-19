@@ -19,7 +19,7 @@ Run `cargo run --release -p chimedrop-cli -- serve` and open http://127.0.0.1:87
 
 ## Meera (judge)
 - [ ] `cargo test --workspace` passes on a fresh clone.
-- [ ] `cargo run --release -p chimedrop-cli -- bench --trials 2100` prints wrong answers: 0.
+- [ ] `cargo run --release -p chimedrop-cli -- bench --trials 2400` prints wrong answers: 0.
 - [ ] `curl -sI http://127.0.0.1:8787/` shows the Content-Security-Policy header.
 - [ ] `curl -s http://127.0.0.1:8787/metrics` shows request counters.
 

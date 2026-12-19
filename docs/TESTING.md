@@ -11,7 +11,7 @@ One command runs everything: `cargo test --workspace`.
 | CRC-32 | known vectors ("123456789" → 0xCBF43926) | published check value |
 | Frame | bytes → symbols → bytes for lengths 0..=MAX; interleaver is a permutation and its own inverse pair; length-lie rejected | identity |
 | WAV | write→read identity; seeded random-bytes inputs never panic; limit violations return typed errors | identity / no panic |
-| Modem | clean PCM round-trip at 16k, 44.1k, 48k; offset 0..2 s; gain 0.05..1.0; clipping; white noise at SNR 20→0 dB | identity |
+| Modem | clean PCM round-trip at 16k, 44.1k, 48k; offset 0..2 s; gain 0.05..1.0; clipping; white noise at SNR 20→0 dB; room echoes; clock drift ±0.2% | identity |
 | End to end | `encode → channel damage → decode` with fixed seeds; result is exact or a clean error | **wrong answers must be 0** |
 | CLI | exit codes and JSON shape | snapshot of keys |
 | Server | 405 on POST, 404 on unknown, traversal attempt 404, CSP header present, 431 on huge header | status codes |

@@ -22,7 +22,7 @@ chimedrop encode "WIFI:S:Office;P:S3cr3t;;" out.wav   # 5.3 s chime
 chimedrop corrupt out.wav noisy.wav                  # 700 ms late, quiet, clipped, 6 dB SNR
 chimedrop decode noisy.wav                           # -> WIFI:S:Office;P:S3cr3t;;
 chimedrop decode noisy.wav --json                    # machine-readable report
-chimedrop bench --trials 2100                        # the adversarial harness below
+chimedrop bench --trials 2400                        # the adversarial harness below
 chimedrop serve                                      # web UI at http://127.0.0.1:8787
 ```
 
@@ -37,11 +37,12 @@ Seed 7, 300 trials per level, random messages of 1 to 64 bytes, random sample ra
 | light: late start, quiet, 15-25 dB SNR | 300 | 0 | **0** |
 | medium: clipping, 5-12 dB SNR, a dropout | 300 | 0 | **0** |
 | heavy: hard clipping, 0-5 dB SNR, two dropouts, loud hum | 261 | 39 | **0** |
-| hostile: -10 to -2 dB SNR, four long dropouts | 25 | 275 | **0** |
+| room: echoes, speaker/mic clock drift up to 0.2%, 10-20 dB SNR | 300 | 0 | **0** |
+| hostile: -10 to -2 dB SNR, four long dropouts | 26 | 274 | **0** |
 | impostor: a real start signal then random notes | 0 | 300 | **0** |
 | noise only | 0 | 300 | **0** |
 
-**0 wrong answers in 2,100 trials**, decoding about 900x faster than real time on a laptop.
+**0 wrong answers in 2,400 trials**, decoding about 900x faster than real time on a laptop.
 
 ## Why it never returns a wrong message
 
@@ -100,8 +101,8 @@ Exit codes: `0` ok, `1` clean decode failure, `2` bad usage, `3` I/O error, `4` 
 ## Honest limits
 
 - Short messages only (up to 200 bytes; a Wi-Fi string is about 5 seconds of chime).
-- Proven on audio files and synthetic damage. Speaker-to-microphone across a room works best
-  within a metre in a quiet room; echoey rooms are harder and are not yet measured.
+- Proven on audio files and simulated damage, including room echoes and clock drift. It has
+  not yet been measured with a real speaker and microphone across a room; start within a metre.
 - A chime is not encryption: anyone who hears it can decode it. It also does not prove who
   sent it.
 - The microphone needs a secure page: `localhost` via `chimedrop serve`, or HTTPS hosting.

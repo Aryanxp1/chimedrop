@@ -11,16 +11,18 @@ pub enum Level {
     Light,
     Medium,
     Heavy,
+    Room,
     Hostile,
     Impostor,
     NoiseOnly,
 }
 
-pub const LEVELS: [Level; 7] = [
+pub const LEVELS: [Level; 8] = [
     Level::Clean,
     Level::Light,
     Level::Medium,
     Level::Heavy,
+    Level::Room,
     Level::Hostile,
     Level::Impostor,
     Level::NoiseOnly,
@@ -33,6 +35,7 @@ impl Level {
             Level::Light => "light",
             Level::Medium => "medium",
             Level::Heavy => "heavy",
+            Level::Room => "room",
             Level::Hostile => "hostile",
             Level::Impostor => "impostor",
             Level::NoiseOnly => "noise-only",
@@ -45,6 +48,7 @@ impl Level {
             Level::Light => "late start, quiet, 15-25 dB SNR",
             Level::Medium => "late start, clipping, 5-12 dB SNR, one 20-50 ms dropout",
             Level::Heavy => "clipping, 0-5 dB SNR, two dropouts, a loud hum",
+            Level::Room => "speaker to mic: echoes, clock drift up to 0.2%, 10-20 dB SNR",
             Level::Hostile => "-10 to -2 dB SNR, four long dropouts, hard clipping",
             Level::Impostor => "a real preamble followed by random tones (must never decode)",
             Level::NoiseOnly => "three seconds of noise (must never decode)",
@@ -71,6 +75,17 @@ impl Level {
                 Damage::Dropouts(2, rng.range(0.03, 0.08)),
                 Damage::Hum(rng.range(0.3, 1.0)),
                 Damage::Noise(rng.range(0.0, 5.0)),
+            ],
+            Level::Room => vec![
+                Damage::Offset(rng.range(0.0, 1.0)),
+                Damage::Echo {
+                    taps: 3,
+                    delay: rng.range(0.005, 0.03),
+                    decay: rng.range(0.2, 0.5),
+                },
+                Damage::Drift(rng.range(-2000.0, 2000.0)),
+                Damage::Gain(rng.range(0.1, 1.0)),
+                Damage::Noise(rng.range(10.0, 20.0)),
             ],
             Level::Hostile => vec![
                 Damage::Clip(rng.range(0.1, 0.3)),
