@@ -48,5 +48,6 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release create "${GITHUB_REF_NAME}" artifacts/* \
+            --repo "${{ github.repository }}" \
             --title "ChimeDrop ${GITHUB_REF_NAME}" \
             --notes "Prebuilt stdlib-only Sprint release binaries for Linux, macOS, and Windows (Code Olympics Winter 2026)."
