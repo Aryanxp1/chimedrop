@@ -1,7 +1,7 @@
 # ChimeDrop — plan (Sprint lane)
 
 ## What it is
-A command-line tool. `encode` turns up to 200 bytes of text into a pleasant pentatonic
+A command-line tool. `encode` turns up to 120 bytes of text into a pleasant pentatonic
 chime (a Wi-Fi string is about 5 seconds). `decode` turns a recording back into exactly
 that text, even after noise, clipping, echoes and a late start, or refuses with a sentence
 saying what to try. `corrupt` damages a chime on purpose so anyone can check the claim.
