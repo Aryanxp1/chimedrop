@@ -283,7 +283,9 @@ pub fn wav_read(b: &[u8]) -> Result<(Vec<f32>, u32), &'static str> {
     while let Some(size) = u32_at(pos + 4).map(|s| s as usize) {
         let body = pos + 8..(pos + 8).saturating_add(size).min(b.len());
         match &b[pos..pos + 4] {
-            b"fmt " => fmt = Some((u16_at(pos + 8), u16_at(pos + 10), u32_at(pos + 12), u16_at(pos + 22))),
+            b"fmt " if body.len() >= 16 => {
+                fmt = Some((u16_at(pos + 8), u16_at(pos + 10), u32_at(pos + 12), u16_at(pos + 22)));
+            }
             b"data" => data = Some(&b[body.clone()]),
             _ => {}
         }
@@ -307,10 +309,9 @@ pub fn corrupt(x: &[f32], rate: u32, noise: f64, clip: f64, delay: f64, seed: u6
         (state >> 11) as f64 / (1u64 << 53) as f64
     };
     let peak = x.iter().fold(0.0f32, |m, v| m.max(v.abs())) * clip.clamp(0.01, 1.0) as f32;
-    let late = vec![0.0; samples_of(rate, delay.clamp(0.0, 30.0))];
-    let clean = late.iter().chain(x).map(|v| v.clamp(-peak, peak));
+    let clean = std::iter::repeat_n(0.0, samples_of(rate, delay.clamp(0.0, 30.0))).chain(x.iter().copied());
     let gauss = move || (-2.0 * uniform().max(1e-300).ln()).sqrt() * (2.0 * PI * uniform()).cos();
-    clean.scan(gauss, |g, v| Some((f64::from(v) + noise * g()).clamp(-1.0, 1.0) as f32)).collect()
+    clean.scan(gauss, |g, v| Some((f64::from(v.clamp(-peak, peak)) + noise * g()).clamp(-1.0, 1.0) as f32)).collect()
 }
 
 // ---------- Command line ----------

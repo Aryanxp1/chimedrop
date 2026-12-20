@@ -300,6 +300,10 @@ fn wav_round_trips_and_hostile_bytes_never_panic() {
     }
     assert!(wav_read(b"RIFF").is_err());
     assert!(wav_read(&vec![0; (16 << 20) + 1]).is_err());
+    // Truncated fmt chunk (< 16 bytes) must not read bits-per-sample from the following chunk.
+    let mut short_fmt = b"RIFF\x24\x00\x00\x00WAVEfmt \x08\x00\x00\x00\x01\x00\x01\x00\x80\x3e\x00\x00".to_vec();
+    short_fmt.extend_from_slice(b"\x10\x00\x00\x00data\x04\x00\x00\x00\x00\x00\x00\x00");
+    assert!(wav_read(&short_fmt).is_err());
 }
 
 // ---------- the command line, as judges will run it ----------

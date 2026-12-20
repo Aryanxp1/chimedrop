@@ -1,6 +1,6 @@
 # Scope and line budget
 
-Counted lines in `src/main.rs` by section (Dec 19 evening, total 298 of 300):
+Counted lines in `src/main.rs` by section (Dec 20, total 299 of 300):
 
 | Section | Lines |
 |---|---:|
@@ -10,7 +10,7 @@ Counted lines in `src/main.rs` by section (Dec 19 evening, total 298 of 300):
 | Frame (CRC-32, header, interleaving) | 14 |
 | Modem (notes, bell synthesis, sync, echo-aware detection) | 61 |
 | encode / decode + report | 36 |
-| WAV + corrupt | 43 |
+| WAV + corrupt | 44 |
 | command line (encode, decode, listen, corrupt) | 71 |
 
 ## Rules

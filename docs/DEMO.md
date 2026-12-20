@@ -9,7 +9,7 @@ chimedrop decode noisy.wav                             # exact text + report lin
 chimedrop corrupt out.wav awful.wav --noise 2 --clip 0.2
 chimedrop decode awful.wav; echo "exit $?"             # refusal, nothing on stdout, exit 1
 cargo test -- --nocapture harness                      # "harness: ... exact, ... refused, 0 wrong"
-python3 sprint_count.py                                # 298 of 300
+python3 sprint_count.py                                # 299 of 300
 ```
 
 ## Two-device test (5 minutes; closes the last gap in docs/REVIEW.md)

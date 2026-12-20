@@ -1,0 +1,52 @@
+name: release
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: linux-x86_64
+            bin: chimedrop
+          - os: macos-latest
+            target: macos-arm64
+            bin: chimedrop
+          - os: windows-latest
+            target: windows-x86_64
+            bin: chimedrop.exe
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo test --release --quiet
+      - run: cargo build --release
+      - name: Package binary
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp "target/release/${{ matrix.bin }}" "dist/chimedrop-${{ matrix.target }}$([[ '${{ matrix.bin }}' == *.exe ]] && echo '.exe' || true)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chimedrop-${{ matrix.target }}
+          path: dist/*
+
+  publish:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" artifacts/* \
+            --title "ChimeDrop ${GITHUB_REF_NAME}" \
+            --notes "Prebuilt stdlib-only Sprint release binaries for Linux, macOS, and Windows (Code Olympics Winter 2026)."

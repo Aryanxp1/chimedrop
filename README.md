@@ -3,7 +3,7 @@
 **Share a Wi-Fi password or pairing code as a soft pentatonic wind chime. Whoever hears it gets back the exact text—or a clear refusal telling them what to try. Never a wrong answer.**
 
 * **Event:** CodeOlympics Winter 2026 — **Sprint** lane
-* **Implementation:** One Rust file ([src/main.rs](src/main.rs)), **298 of 300** counted lines (`python3 sprint_count.py`)
+* **Implementation:** One Rust file ([src/main.rs](src/main.rs)), **299 of 300** counted lines (`python3 sprint_count.py`)
 * **Dependencies:** **Zero** third-party crates — Rust standard library only
 
 ---
@@ -39,7 +39,12 @@ This compiles the standalone binary at:
 * Linux / macOS: `./target/release/chimedrop`
 * Windows: `.\target\release\chimedrop.exe`
 
-*(Prebuilt Linux and Windows binaries are also produced on every push by [GitHub Actions CI](.github/workflows/ci.yml).)*
+*(Prebuilt Linux, macOS, and Windows binaries are available on [GitHub Releases](https://github.com/Aryanxp1/chimedrop/releases) and built on every push by [GitHub Actions CI](.github/workflows/ci.yml).)*
+
+### Sample Audio (Ready to Hear & Decode)
+Two pre-generated chimes live in `samples/` so you can immediately listen or test decoding without running `encode` first:
+* [samples/wifi_chime.wav](samples/wifi_chime.wav) — Clean 8.1 s chime encoding `"WIFI:S:Office;P:S3cr3t;;"`
+* [samples/wifi_noisy.wav](samples/wifi_noisy.wav) — Same chime damaged with `--noise 0.5 --clip 0.7 --delay 0.25` (decodes back identically with 11 notes repaired)
 
 ---
 
@@ -177,7 +182,7 @@ python3 sprint_count.py
 
 | Verification | Result |
 |---|---|
-| 300 random messages (-16 to +8 dB SNR, clipping, dropouts, echo, late start) | **286 exact, 14 refused, 0 wrong** |
+| 300 random messages (-16 to +8 dB SNR, clipping, dropouts, echo, late start) | **282 exact, 18 refused, 0 wrong** (`--release` harness) |
 | Simulated phone speaker in living room with clock drift & noise (`tests/air.rs`) | **8/8 exact** |
 | Harsh rooms (echoey, noisy, far, ±0.1% clock drift) | **34/40 exact, 0 wrong** |
 | Single & double wrong notes; 6,000 random error+erasure patterns | **100% repaired** |
@@ -199,7 +204,8 @@ python3 sprint_count.py
 
 ```text
 chimedrop/
-├── src/main.rs          # Entire ChimeDrop tool (298 / 300 counted lines, stdlib only)
+├── src/main.rs          # Entire ChimeDrop tool (299 / 300 counted lines, stdlib only)
+├── samples/             # Ready-to-play sample clean & noisy chimes (not counted)
 ├── tests/
 │   ├── chimedrop.rs     # Exhaustive GF(16)/RS/CRC, CLI, hostile WAV, never-wrong harness
 │   ├── air.rs           # Over-the-air speaker, reverb room, clock-drift simulation
