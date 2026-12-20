@@ -14,3 +14,19 @@ jobs:
         with:
           python-version: "3.12"
       - run: tests/check.sh
+      - run: cargo test --release -- --nocapture harness_zero_wrong_answers
+      - run: cargo build --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chimedrop-linux-x86_64
+          path: target/release/chimedrop
+  windows-build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo test --release
+      - run: cargo build --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chimedrop-windows-x86_64
+          path: target/release/chimedrop.exe

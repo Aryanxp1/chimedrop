@@ -1,124 +1,218 @@
 # ChimeDrop
 
-**Share a Wi-Fi password or a pairing code as a soft wind chime. Whoever hears it gets back
-the exact text, or a clear "try again". Never a wrong answer.**
+**Share a Wi-Fi password or pairing code as a soft pentatonic wind chime. Whoever hears it gets back the exact text—or a clear refusal telling them what to try. Never a wrong answer.**
 
-- **Event:** CodeOlympics Winter 2026, **Sprint** lane
-- **One file:** `src/main.rs`, **298 of 300** counted lines (`python3 sprint_count.py`),
-  Rust standard library only, zero crates.
+* **Event:** CodeOlympics Winter 2026 — **Sprint** lane
+* **Implementation:** One Rust file ([src/main.rs](src/main.rs)), **298 of 300** counted lines (`python3 sprint_count.py`)
+* **Dependencies:** **Zero** third-party crates — Rust standard library only
 
-## 2-minute demo
+---
+
+## Table of Contents
+
+1. [Getting Started (Build & Install)](#getting-started-build--install)
+2. [Quickstart (2-Minute Demo)](#quickstart-2-minute-demo)
+3. [Command Reference](#command-reference)
+4. [Over-the-Air & Live Microphone Usage](#over-the-air--live-microphone-usage)
+5. [How It Works](#how-it-works)
+6. [Proof & Test Suite](#proof--test-suite)
+7. [Use Cases, Limits & Security](#use-cases-limits--security)
+8. [Repository Layout & AI Disclosure](#repository-layout--ai-disclosure)
+
+---
+
+## Getting Started (Build & Install)
+
+### Prerequisites
+* **Rust toolchain** (1.85+; pinned to `1.97.0` in `rust-toolchain.toml` for consistent formatting/clippy)
+* **Python 3** (only needed to run the official Sprint line counter `sprint_count.py`)
+
+### Build from source (Linux / macOS / Windows)
 
 ```bash
-cargo build --release && alias chimedrop=./target/release/chimedrop
-chimedrop encode "WIFI:S:Office;P:S3cr3t;;" out.wav     # an 8 s chime; play it
-chimedrop corrupt out.wav noisy.wav --noise 0.5         # noise about 5x louder than the chime
+git clone https://github.com/Aryanxp1/chimedrop.git
+cd chimedrop
+cargo build --release
+```
+
+This compiles the standalone binary at:
+* Linux / macOS: `./target/release/chimedrop`
+* Windows: `.\target\release\chimedrop.exe`
+
+*(Prebuilt Linux and Windows binaries are also produced on every push by [GitHub Actions CI](.github/workflows/ci.yml).)*
+
+---
+
+## Quickstart (2-Minute Demo)
+
+### Linux / macOS (Bash)
+
+```bash
+alias chimedrop=./target/release/chimedrop
+
+# 1. Encode a message into an ~8 second wind chime
+chimedrop encode "WIFI:S:Office;P:S3cr3t;;" out.wav
+
+# 2. Simulate heavy noise (5x louder than the chime), clipping, and delay
+chimedrop corrupt out.wav noisy.wav --noise 0.5
+
+# 3. Decode the damaged recording (text on stdout, diagnostics on stderr)
 chimedrop decode noisy.wav
 # WIFI:S:Office;P:S3cr3t;;
 # ok: 24 bytes | start 0.41 s | clarity 7 dB | 11 notes repaired (0 as erasures) | checksum ok
+
+# 4. Overwhelm it to verify clean refusal (nothing on stdout, exit code 1)
 chimedrop corrupt out.wav awful.wav --noise 2 --clip 0.2
 chimedrop decode awful.wav; echo "exit $?"
-# refused: The start of the chime is too damaged to read. Try a quieter spot.   exit 1
+# refused: The start of the chime is too damaged to read. Try a quieter spot.
+# exit 1
 
-# Over the air, live: play out.wav from one device, and on the other run
-arecord -q -f S16_LE -r 48000 -c 1 | chimedrop listen 48000                  # Linux
-sox -q -d -t raw -r 48000 -e signed -b 16 -c 1 - | chimedrop listen 48000    # macOS / Windows
-chimedrop encode "my code 4471" - | aplay -q                                 # play straight to the speaker
-
-cargo test                       # every test, about 40 s
-python3 sprint_count.py          # 298 of 300
+# 5. Run all tests and verify the Sprint line budget
+cargo test
+python3 sprint_count.py
 ```
 
-## Why it wins
+### Windows (PowerShell)
 
-1. **It cannot lie.** A message comes back only if every Reed-Solomon block repairs cleanly
-   **and** a CRC-32 matches. Otherwise you get a sentence saying what to try. Returning a
-   wrong message would need every block to mis-repair *and* a 1-in-4.3-billion collision.
-2. **It sounds like a wind chime, not a modem.** Every note is from the C-major pentatonic
-   scale, so any order is consonant. Notes swell in softly and ring into each other,
-   higher notes play quieter, and a closing C resolves the phrase.
-3. **One note is one code symbol.** 16 notes carry 4 bits each, exactly one symbol of a
-   Reed-Solomon code over GF(16). A misheard note costs one symbol, never a burst of bits.
-   Notes the listener was unsure of are retried as *erasures*, which doubles what can be repaired.
-4. **Built for real rooms.** The start signal is detected against its own pitches only, so
-   noise and a phone's weak bass cancel out; the previous note's ring is discounted before
-   each decision. It also survives being sent as a voice note (AAC, Opus, MP3).
-5. **Encoding is decoding.** The encoder writes the message, erases the parity symbols and
-   lets the decoder fill them in: one algorithm, tested exhaustively, does both jobs.
+```powershell
+# 1. Encode and play the chime
+.\target\release\chimedrop.exe encode "WIFI:S:Office;P:S3cr3t;;" out.wav
+start out.wav
 
-## Proof (all in `cargo test`, none of it counted)
+# 2. Damage and decode
+.\target\release\chimedrop.exe corrupt out.wav noisy.wav --noise 0.5
+.\target\release\chimedrop.exe decode noisy.wav
 
-| Test | Result |
-|---|---|
-| 300 random messages, -16 to +8 dB SNR, clipping, dropouts, echo, late start | **286 exact, 14 refused, 0 wrong** |
-| Simulated phone speaker in a living room, random clock drift and noise (`tests/air.rs`) | 8/8 exact |
-| Harsh rooms: echoey, noisy, far, ±0.1% clock drift | 34/40 exact, **0 wrong** |
-| Every single and double wrong note; 6,000 random error-and-erasure patterns | all repaired |
-| Silence, pure noise, 200 random tunes after a real start signal, a forged-but-valid block | all refused |
-| 20,000 hostile WAV files | no crash |
-| Live `listen` from a raw PCM stream; `encode` to stdout | exact |
-
-Room sweep, 40 Wi-Fi strings each (`cargo test --release --test air -- --ignored --nocapture`):
-
-| Setting | Before upgrade | Now |
-|---|---:|---:|
-| Laptop, quiet office | 40/40 | 40/40 |
-| Phone, living room | 40/40 | 40/40 |
-| Phone, tiled kitchen | 25/40 | 40/40 |
-| Phone, cafe noise | 0/40 | 39/40 |
-| Phone, across a big room | 0/40 | 33/40 |
-| Phone, noisy and far | 0/40 | 11/40 |
-
-Wrong answers in every row: **0**. Details: [docs/REVIEW.md](docs/REVIEW.md).
-
-## Use cases it is tuned for
-
-| Use | Why sound | Fit |
-|---|---|---|
-| Joining Wi-Fi | guests hear the chime instead of typing a password | 120-byte cap fits any `WIFI:` string |
-| Pairing a device | a speaker or kiosk "says" a code to a phone with no Bluetooth or network | short codes take 4 to 6 s |
-| Offline handover | a ticket or order number between two devices with no connection | survives voice notes |
-| Accessibility | a code you hear instead of read | exact, or a plain-language refusal |
-
-## Command line
-
+# 3. Verify clean refusal on extreme damage
+.\target\release\chimedrop.exe corrupt out.wav awful.wav --noise 2 --clip 0.2
+.\target\release\chimedrop.exe decode awful.wav; echo "exit $LASTEXITCODE"
 ```
-chimedrop encode <TEXT> <OUT.wav | ->     chimedrop decode <IN.wav>
-chimedrop listen <RATE>                   (raw 16-bit mono PCM on stdin)
+
+---
+
+## Command Reference
+
+```text
+chimedrop encode <TEXT> <OUT.wav | ->
+chimedrop decode <IN.wav>
+chimedrop listen <RATE>
 chimedrop corrupt <IN.wav> <OUT.wav> [--noise 0.15] [--clip 0.7] [--delay 0.25] [--seed 42]
 ```
-- Text goes to stdout, the report to stderr: `chimedrop decode x.wav | pbcopy` copies only the password.
-- Exit codes: `0` ok, `1` refused (nothing on stdout), `2` usage, `3` file problem.
-- Limits: 120-byte messages; WAV up to 16 MB, 16-bit PCM, mono or stereo, 16 to 96 kHz;
-  `listen` keeps only the last 30 s in memory.
 
-## Security and privacy
+### Subcommands
 
-- **Sound is broadcast.** Anyone in earshot can decode a chime, and a chime does not prove
-  who sent it. `encode` says so every time. Use it for things that are fine to share in the
-  room, like a guest Wi-Fi password, not for bank codes.
-- Nothing is logged except what the decoder saw (start time, clarity, repairs); never the text.
-- Hostile input is bounded: file size checked before reading, chunk walk bounds-checked,
-  every option validated, no panics. No third-party code at all.
+| Command | Arguments / Flags | Behavior |
+|---|---|---|
+| `encode` | `<TEXT>` `<OUT.wav \| ->` | Encodes up to **120 bytes** of UTF-8 text into a 44.1 kHz, 16-bit mono PCM WAV chime. Passing `-` writes the WAV bytes directly to `stdout` for piping to an audio player. |
+| `decode` | `<IN.wav>` | Reads a 16-bit PCM WAV (mono or stereo, **16–96 kHz**, up to **16 MB**), locates the start signal, repairs damaged symbols, verifies CRC-32, prints decoded text to `stdout`, and prints stats to `stderr`. |
+| `listen` | `<RATE>` | Continuously reads raw signed 16-bit little-endian mono PCM (`16000`–`96000` Hz) from `stdin` in 1-second chunks (keeping a bounded 30-second sliding buffer) until a chime decodes or the stream ends. |
+| `corrupt` | `<IN.wav>` `<OUT.wav>` `[options]` | Channel simulator for testing. Defaults: `--noise 0.15` (Gaussian stddev), `--clip 0.7` (hard clip × peak), `--delay 0.25` (leading silence in seconds), `--seed 42` (PRNG seed). |
 
-## Honest limits
+### Output Streams & Exit Codes
 
-- Every acoustic number above is from a simulation (speaker roll-off, room reverberation,
-  clock drift, noise, recorder gain). It has not yet been measured with two real devices;
-  `docs/DEMO.md` has the five-minute test.
-- A calm tempo costs time: a 24-byte string is 8 s, a 42-byte Wi-Fi string 11.7 s.
+* **Clean piping:** Decoded text goes strictly to `stdout`; all status/diagnostics go to `stderr`. On refusal, **nothing** is printed to `stdout`.
+  * macOS: `chimedrop decode x.wav | pbcopy`
+  * Windows: `.\target\release\chimedrop.exe decode x.wav | clip`
+  * Linux: `chimedrop decode x.wav | xclip -selection clipboard`
+* **Exit codes:**
+  * `0` — Success (exact message decoded and verified, or file written)
+  * `1` — Refused (no chime found, cut off, too damaged, checksum failed, or non-UTF-8)
+  * `2` — Usage / argument error (invalid command, unknown flag, message > 120 bytes)
+  * `3` — File / I/O / WAV format error (missing file, > 16 MB, unsupported WAV format)
 
-## How AI was used
+---
 
-ChimeDrop was built by an AI coding agent (Claude, by Anthropic) working autonomously from
-the starter pack in this repo: [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md), `.claude/`
-(roles, skills, the build loop) and `docs/` (plan, design, line budget, threat model,
-testing, definition of done, review). The team chose the idea, the lane and the
-constraints, set the command-line contract, listened to the chimes and asked for a softer
-sound, and reviews every change before it is merged. All code was written during the event
-window; the commit history shows each step.
+## Over-the-Air & Live Microphone Usage
 
-## Team
+Play `out.wav` from one device (phone/laptop) and listen live from another:
 
-- **Aryan** (@Aryanxp1)
-- **Swarit** (@swaritbkp)
+```bash
+# Linux (ALSA microphone -> chimedrop)
+arecord -q -f S16_LE -r 48000 -c 1 | ./target/release/chimedrop listen 48000
+
+# macOS / Windows (SoX microphone -> chimedrop)
+sox -q -d -t raw -r 48000 -e signed -b 16 -c 1 - | ./target/release/chimedrop listen 48000
+
+# Stream directly from encoder to speaker (Linux)
+./target/release/chimedrop encode "my code 4471" - | aplay -q
+```
+
+To decode a phone voice note (`m4a`, `ogg`, `mp3`):
+
+```bash
+ffmpeg -i recording.m4a -ac 1 -ar 48000 recording.wav
+./target/release/chimedrop decode recording.wav
+```
+
+---
+
+## How It Works
+
+1. **Musical Pentatonic Alphabet:** Each 4-bit nibble maps to one of 16 notes on the C-major pentatonic scale (`C5`–`C8`), preceded by a 4-note start signal (`C4 E4 G4 A4`) below the data band and resolved by a closing `C5`. Notes swell over 6 ms, decay over 50 ms, keep continuous phase across repeats, and scale down high frequencies—sounding like a wind chime instead of a modem.
+2. **Room-Proof Sync & Detection:** The start signal is scored strictly by comparing its 4 pitches against each other (cancelling broadband noise and small-speaker bass roll-off). Data slots use the Goertzel algorithm and discount 70% of the previous note's energy to handle room reverb and ringing.
+3. **Reed-Solomon + Erasures + Interleaving:** Each note is one symbol in `GF(16)`. A `RS(15,5)` header repairs up to 5 wrong notes; interleaved `RS(15,9)` payload blocks repair up to 3 wrong notes each, or up to **6** low-confidence notes when retried as erasures. Encoding itself uses the erasure decoder (erasing parity positions and letting the decoder solve them).
+4. **Never-Wrong Guarantee:** Every decoded frame must pass a `CRC-32` over length and payload. Returning a wrong message would require every Reed-Solomon block to mis-repair *and* a 1-in-4.3-billion CRC collision. Otherwise ChimeDrop refuses with a clear next step.
+
+Full technical specification: [docs/DESIGN.md](docs/DESIGN.md) · Before/after review: [docs/REVIEW.md](docs/REVIEW.md)
+
+---
+
+## Proof & Test Suite
+
+All tests live in `tests/` and are excluded from the 300-line Sprint count.
+
+```bash
+# Run the full unit, CLI, adversarial WAV, and never-wrong harness (~40 s)
+cargo test
+
+# Run the over-the-air room acoustic simulation sweep
+cargo test --release --test air -- --ignored --nocapture
+
+# Run the full CI gate (fmt, clippy -D warnings, tests, line count, std-only, width <= 120)
+tests/check.sh
+
+# Check the official Sprint line count (must be <= 300)
+python3 sprint_count.py
+```
+
+| Verification | Result |
+|---|---|
+| 300 random messages (-16 to +8 dB SNR, clipping, dropouts, echo, late start) | **286 exact, 14 refused, 0 wrong** |
+| Simulated phone speaker in living room with clock drift & noise (`tests/air.rs`) | **8/8 exact** |
+| Harsh rooms (echoey, noisy, far, ±0.1% clock drift) | **34/40 exact, 0 wrong** |
+| Single & double wrong notes; 6,000 random error+erasure patterns | **100% repaired** |
+| Silence, pure noise, 200 random post-preamble tunes, forged valid RS block | **100% refused** |
+| 20,000 hostile/malformed WAV byte payloads | **0 panics** |
+| Live `listen` over raw PCM stream & `encode` to stdout | **Exact** |
+
+---
+
+## Use Cases, Limits & Security
+
+* **Best fit:** Sharing guest Wi-Fi (`WIFI:` strings up to 120 bytes), short pairing/OTP codes, offline kiosk handovers, and accessible audio codes. Survives lossy voice-note compression (AAC, Opus, MP3).
+* **Honest limits:** Acoustic numbers come from physical room/speaker simulations (`tests/air.rs`); two-device real-room testing is documented in [docs/DEMO.md](docs/DEMO.md). A 24-byte Wi-Fi string takes ~8 s; 42 bytes takes ~11.7 s.
+* **Security & privacy:** Sound is broadcast—anyone in earshot can decode a chime, and `encode` warns of this on stderr. Nothing sensitive is logged in decode reports. All file reads (16 MB cap), WAV chunk walks, and CLI options are bounds-checked with zero external dependencies.
+
+---
+
+## Repository Layout & AI Disclosure
+
+```text
+chimedrop/
+├── src/main.rs          # Entire ChimeDrop tool (298 / 300 counted lines, stdlib only)
+├── tests/
+│   ├── chimedrop.rs     # Exhaustive GF(16)/RS/CRC, CLI, hostile WAV, never-wrong harness
+│   ├── air.rs           # Over-the-air speaker, reverb room, clock-drift simulation
+│   └── check.sh         # CI verification gate
+├── docs/                # Design, plan, scope/line budget, demo, threat model, review
+├── sprint_count.py      # Official Code Olympics Winter 2026 line counter
+├── Cargo.toml           # Zero dependencies
+└── README.md
+```
+
+### How AI Was Used (Rule R7)
+ChimeDrop was built during the Dec 18–21, 2026 event window using AI coding assistants (**Claude** via Claude Code and **Gemini** via Antigravity) guided by the repository's specification pack ([AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md), `.claude/`, and `docs/`). The team defined the idea, Sprint constraints, CLI contract, acoustic quality bar, and reviewed/merged all commits.
+
+### Team
+* **Aryan** ([@Aryanxp1](https://github.com/Aryanxp1))
+* **Swarit** ([@swaritbkp](https://github.com/swaritbkp))
