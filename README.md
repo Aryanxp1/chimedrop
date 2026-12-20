@@ -1,4 +1,19 @@
-# ChimeDrop
+<p align="center">
+  <a href="https://youtu.be/CJ2LopcpE0s">
+    <img src="docs/banner.svg" alt="ChimeDrop — 299 Lines of Rust, Text to Pentatonic Wind Chime, 0 Wrong Answers" width="100%" />
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://youtu.be/CJ2LopcpE0s"><img src="https://img.shields.io/badge/Demo_Video-Watch_on_YouTube-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="Demo Video" /></a>
+  <a href="https://github.com/Aryanxp1/chimedrop/actions/workflows/ci.yml"><img src="https://github.com/Aryanxp1/chimedrop/actions/workflows/ci.yml/badge.svg" alt="CI Status" /></a>
+  <a href="src/main.rs"><img src="https://img.shields.io/badge/Sprint_Line_Count-299%20%2F%20300-F59E0B?style=for-the-badge" alt="299 of 300 lines" /></a>
+  <a href="Cargo.toml"><img src="https://img.shields.io/badge/Rust-stdlib_only_(0_crates)-DEA584?style=for-the-badge&logo=rust&logoColor=black" alt="Rust stdlib only" /></a>
+  <a href="tests/chimedrop.rs"><img src="https://img.shields.io/badge/Wrong_Answers-0_of_300_trials-10B981?style=for-the-badge" alt="0 wrong answers" /></a>
+  <a href="https://github.com/Aryanxp1/chimedrop/releases/tag/v1.0.1"><img src="https://img.shields.io/badge/Release-v1.0.1_(Win%20%7C%20Mac%20%7C%20Linux)-38BDF8?style=for-the-badge" alt="Release v1.0.1" /></a>
+</p>
+
+> **Watch the 3:40 Demo Video (hear the wind chime, noise recovery & CI proof):** https://youtu.be/CJ2LopcpE0s
 
 **Share a Wi-Fi password or pairing code as a soft pentatonic wind chime. Whoever hears it gets back the exact text—or a clear refusal telling them what to try. Never a wrong answer.**
 
